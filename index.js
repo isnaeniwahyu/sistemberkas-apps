@@ -13,8 +13,9 @@ app.get("/", (req, res) => {
   res.send("Sistem Berkas APPS.");
 })
 
-// get user
-app.get("/users", (req, res) => {
+// configuration
+// get
+app.get("/user", (req, res) => {
   const sql = "SELECT * FROM users";  
 
   db.query(sql, (err, result) => {
@@ -24,9 +25,33 @@ app.get("/users", (req, res) => {
     }
 
     // sukses
-    response(200, result, 'DATA USERS', res);
+    response(200, result, 'USERS', res);
   })
 })
+
+app.get("/data", (req, res) => {
+  const sql = "SELECT * FROM data";
+
+  db.query(sql, (err, result) => {
+    // error
+    if (err) {
+      throw new Error;
+    }
+
+    // sukses
+    response(200, result, 'DATA', res);
+  })
+}) 
+
+// users
+app.post("/user", () => {})
+app.put("/user", () => {})
+app.delete("/user", () => {})
+
+// datas
+app.post("/data", () => {})
+app.put("/data", () => {})
+app.delete("/data", () => {})
 
 // listening port
 app.listen(port, () => {
