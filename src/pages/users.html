@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kelola User - Sistem Berkas</title>
+  <style>
+    body { margin: 0; font-family: Arial, sans-serif; background: #f8fafc; }
+    nav { display: flex; justify-content: space-between; padding: 14px 24px; background: #1e293b; color: white; }
+    nav a { color: white; }
+    main { max-width: 900px; margin: 30px auto; padding: 0 20px; }
+    .panel { margin-top: 18px; padding: 20px; background: white; border-radius: 10px; }
+    .row { display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 8px; }
+    input, select, button { padding: 9px; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 10px; border-bottom: 1px solid #e2e8f0; text-align: left; }
+  </style>
+</head>
+<body>
+  <nav><strong>Kelola User</strong><a href="/data-page">Kembali ke Data</a></nav>
+  <main>
+    <form id="user-form" class="panel row">
+      <input name="nama" placeholder="Username" required>
+      <input name="password" type="password" placeholder="Password" required>
+      <select name="role"><option>Admin</option><option>Staff</option><option>User</option></select>
+      <button>Tambah</button>
+    </form>
+    <div class="panel">
+      <table><thead><tr><th>ID</th><th>Nama</th><th>Role</th><th>Aksi</th></tr></thead><tbody id="rows"></tbody></table>
+    </div>
+  </main>
+  <script>
+    async function load() {
+      const response = await fetch('/user');
+      const result = await response.json();
+      if (!response.ok) return window.location.href = '/login';
+      document.querySelector('#rows').innerHTML = result.payLoad.datas.map(user => `
+        <tr><td>${user.id}</td><td>${user.nama}</td><td>${user.role}</td>
+        <td><button onclick="editUser(${user.id}, '${user.nama.replace(/'/g, "\\'")}', '${user.role}')">Edit</button>
+        <button onclick="deleteUser(${user.id})">Hapus</button></td></tr>`).join('');
+    }
+    document.querySelector('#user-form').addEventListener('submit', async event => {
+      event.preventDefault();
+      const response = await fetch('/user', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.fromEntries(new FormData(event.currentTarget))) });
+      const result = await response.json();
+      if (!response.ok) alert(result.payLoad.message);
+      else { event.currentTarget.reset(); load(); }
+    });
+    async function deleteUser(id) {
+      if (!confirm('Hapus user ini?')) return;
+      await fetch('/user/' + id, { method: 'DELETE' });
+      load();
+    }
+    async function editUser(id, nama, role) {
+      const newNama = prompt('Username:', nama);
+      if (newNama === null) return;
+      const newRole = prompt('Role (Admin, Staff, User):', role);
+      if (!['Admin', 'Staff', 'User'].includes(newRole)) return alert('Role tidak valid');
+      const password = prompt('Password baru (kosongkan jika tidak ingin diganti):', '');
+      const body = { nama: newNama, role: newRole };
+      if (password) body.password = password;
+      const response = await fetch('/user/' + id, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+      const result = await response.json();
+      if (!response.ok) alert(result.payLoad.message);
+      else load();
+    }
+    load();
+  </script>
+</body>
+</html>

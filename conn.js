@@ -1,7 +1,7 @@
 const mysql = require('mysql8');
 
 const db = mysql.createConnection({
-  hostname: "localhost",
+  host: "localhost",
   user: "root",
   password: "",
   database: "db_sistem_berkas"

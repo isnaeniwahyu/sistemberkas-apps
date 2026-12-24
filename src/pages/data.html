@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Data - Sistem Berkas</title>
+  <style>
+    body { margin: 0; font-family: Arial, sans-serif; background: #f8fafc; color: #1f2937; }
+    nav { display: flex; justify-content: space-between; align-items: center; padding: 14px 24px; background: #1e293b; color: white; }
+    nav a, nav button { color: white; text-decoration: none; margin-left: 14px; border: 0; background: none; cursor: pointer; }
+    main { max-width: 900px; margin: 30px auto; padding: 0 20px; }
+    .panel { margin-top: 18px; padding: 20px; background: white; border-radius: 10px; box-shadow: 0 4px 18px #00000012; }
+    .row { display: grid; grid-template-columns: 1fr 2fr auto; gap: 8px; }
+    input, button { padding: 9px; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 10px; border-bottom: 1px solid #e2e8f0; text-align: left; }
+    .actions button { margin-right: 5px; }
+  </style>
+</head>
+<body>
+  <nav>
+    <strong>Sistem Berkas</strong>
+    <div>
+      <a id="users-link" href="/users-page" hidden>Kelola User</a>
+      <button id="logout">Logout</button>
+    </div>
+  </nav>
+  <main>
+    <h1>Daftar Data</h1>
+    <form id="data-form" class="panel row">
+      <input id="id" name="id" placeholder="ID data" required>
+      <input id="nama" name="nama" placeholder="Nama data" required>
+      <button type="submit">Tambah</button>
+    </form>
+    <div class="panel">
+      <table>
+        <thead><tr><th>ID</th><th>Nama</th><th>Aksi</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </main>
+  <script>
+    let role = '';
+    async function api(path, options = {}) {
+      const response = await fetch(path, options);
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.payLoad.message);
+      return result.payLoad.datas;
+    }
+    async function load() {
+      const result = await fetch('/data');
+      const body = await result.json();
+      if (!result.ok) return window.location.href = '/login';
+      const rows = body.payLoad.datas;
+      document.querySelector('#rows').innerHTML = rows.map(data => `
+        <tr><td>${escapeHtml(data.id)}</td><td>${escapeHtml(data.nama)}</td>
+        <td class="actions">${role === 'Admin' || role === 'Staff' ? `<button onclick="editData('${escapeHtml(data.id)}')">Edit</button><button onclick="deleteData('${escapeHtml(data.id)}')">Hapus</button>` : '-'}</td></tr>`).join('');
+    }
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
+    }
+    async function editData(id) {
+      const nama = prompt('Nama baru:', '');
+      if (nama === null || nama.trim() === '') return;
+      try {
+        await api('/data/' + encodeURIComponent(id), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nama }) });
+        load();
+      } catch (error) { alert(error.message); }
+    }
+    async function deleteData(id) {
+      if (!confirm('Hapus data ' + id + '?')) return;
+      try {
+        await api('/data/' + encodeURIComponent(id), { method: 'DELETE' });
+        load();
+      } catch (error) { alert(error.message); }
+    }
+    document.querySelector('#data-form').addEventListener('submit', async event => {
+      event.preventDefault();
+      try {
+        await api('/data', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.fromEntries(new FormData(event.currentTarget))) });
+        event.currentTarget.reset();
+        load();
+      } catch (error) { alert(error.message); }
+    });
+    document.querySelector('#logout').addEventListener('click', async () => {
+      await fetch('/logout', { method: 'POST' });
+      window.location.href = '/login';
+    });
+    async function init() {
+      try {
+        const response = await fetch('/me');
+        const result = await response.json();
+        if (!response.ok) return window.location.href = '/login';
+        role = result.payLoad.datas.role;
+        document.querySelector('#users-link').hidden = role !== 'Admin';
+        document.querySelector('#data-form').hidden = role === 'User';
+        load();
+      } catch (error) {
+        window.location.href = '/login';
+      }
+    }
+    init();
+  </script>
+</body>
+</html>
